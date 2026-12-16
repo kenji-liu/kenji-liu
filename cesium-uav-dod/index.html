@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UAV 三維模型 × DoD 沖淤圖層</title>
+  <!-- CesiumJS（如需離線使用，改成本機 node_modules/cesium/Build/Cesium/ 路徑） -->
+  <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+  <style>
+    html, body, #cesiumContainer { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    .panel {
+      position: absolute; z-index: 10; background: rgba(28, 32, 38, 0.88); color: #eef1f4;
+      border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.5;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); backdrop-filter: blur(4px);
+    }
+    #control { top: 10px; left: 10px; width: 270px; max-height: calc(100% - 40px); overflow: auto; }
+    #control h1 { font-size: 15px; margin: 0 0 2px; }
+    #control .sub { color: #aab3bd; font-size: 12px; margin-bottom: 8px; }
+    #control h2 { font-size: 13px; margin: 12px 0 6px; padding-top: 8px; border-top: 1px solid #3d4550; color: #ffd27a; }
+    label.row { display: flex; align-items: center; gap: 6px; margin: 4px 0; cursor: pointer; }
+    .slider { display: grid; grid-template-columns: 70px 1fr 52px; align-items: center; gap: 6px; margin: 4px 0; }
+    .slider input { width: 100%; }
+    .slider span { text-align: right; font-variant-numeric: tabular-nums; }
+    button { background: #3a6ea5; color: #fff; border: 0; border-radius: 4px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+    button:hover { background: #4b84c2; }
+    table.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    table.stats td { padding: 2px 0; }
+    table.stats td:last-child { text-align: right; }
+    .ero { color: #ff8a80; } .dep { color: #82b1ff; }
+    #legend { bottom: 30px; right: 10px; width: 260px; }
+    #legend canvas { width: 100%; height: 14px; display: block; border-radius: 2px; }
+    #legend .ticks { display: flex; justify-content: space-between; font-size: 11px; color: #c9d1d9; margin-top: 2px; }
+    #legend .cap { display: flex; justify-content: space-between; font-size: 11px; margin-top: 2px; }
+    #pick { top: 10px; right: 10px; width: 230px; display: none; }
+    #pick .val { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    #msg { bottom: 30px; left: 50%; transform: translateX(-50%); display: none; background: rgba(160, 50, 40, 0.92); }
+    .hint { color: #aab3bd; font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div id="cesiumContainer"></div>
+
+  <div id="control" class="panel">
+    <h1 id="title"></h1>
+    <div class="sub" id="subtitle"></div>
+
+    <h2>UAV 三維模型</h2>
+    <label class="row"><input type="checkbox" id="showModel" checked /> 顯示模型</label>
+    <div class="slider">高程平移<input type="range" id="heightOffset" min="-40" max="40" step="0.5" /><span id="heightOffsetVal"></span></div>
+
+    <h2>DoD 沖淤圖層</h2>
+    <label class="row"><input type="checkbox" id="dodOnModel" /> 披覆於 UAV 模型</label>
+    <label class="row"><input type="checkbox" id="dodOnGlobe" /> 披覆於地表</label>
+    <div class="slider">透明度<input type="range" id="opacity" min="0" max="1" step="0.05" /><span id="opacityVal"></span></div>
+
+    <h2>沖淤統計</h2>
+    <table class="stats" id="stats"></table>
+    <div class="hint" id="lodNote"></div>
+
+    <h2>操作</h2>
+    <button id="home">回到研究區</button>
+    <div class="hint">點選模型或地表可查詢該點高程變化 Δz</div>
+  </div>
+
+  <div id="pick" class="panel">
+    <div>點位高程變化 Δz</div>
+    <div class="val" id="pickVal">–</div>
+    <div id="pickClass"></div>
+    <div class="hint" id="pickLL"></div>
+  </div>
+
+  <div id="legend" class="panel">
+    <div>高程變化 Δz（m）</div>
+    <canvas id="legendBar" width="256" height="14"></canvas>
+    <div class="ticks" id="legendTicks"></div>
+    <div class="cap"><span class="ero">◀ 沖刷</span><span>穩定（透明）</span><span class="dep">淤積 ▶</span></div>
+  </div>
+
+  <div id="msg" class="panel"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
